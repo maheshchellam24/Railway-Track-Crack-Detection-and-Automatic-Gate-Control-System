@@ -1,0 +1,164 @@
+APPENDEX 1: Code used in ESP32
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <UniversalTelegramBot.h>
+#include <LiquidCrystal.h>
+#include <TinyGPS.h>
+#define WIFI_SSID "project"
+#define WIFI_PASSWORD "12345678"
+#define BOT_TOKEN "8330037487:AAE9OSza53hg1Ix-crWGtNo8MaZLgrahJlw"
+#define CHAT_ID "1672762654"
+LiquidCrystal lcd(2, 4, 16, 17, 5, 18);
+const int trigPin = 25;
+const int echoPin = 26;
+WiFiClientSecure client;
+UniversalTelegramBot bot(BOT_TOKEN, client);
+TinyGPS gps;
+float flat = 0, flon = 0;
+int buz = 21;
+int lm1 = 32;
+int lm2 = 33;
+int ls = 23;
+int Rs = 22;
+void read_gps()
+
+RAILWAY TRACK CRACK AND AUTOMATIC GATE CONTROL SYSTEM
+ Page:68
+{
+ bool newData = false;
+ unsigned long chars;
+ unsigned short sentences, failed;
+ for (unsigned long start = millis(); millis() - start < 1000;)
+ {
+ while (Serial.available())
+ {
+ char c = Serial.read();
+ if (gps.encode(c))
+ newData = true;
+ }
+ }
+ if (newData)
+ {
+ unsigned long age;
+ gps.f_get_position(&flat, &flon, &age);
+ }
+}
+void setup() {
+ Serial.begin(9600);
+ lcd.begin(16, 2);
+ lcd.print("Connecting WiFi");
+ pinMode(ls, INPUT);
+
+RAILWAY TRACK CRACK AND AUTOMATIC GATE CONTROL SYSTEM
+ Page:69
+ pinMode(Rs, INPUT);
+ pinMode(trigPin, OUTPUT);
+ pinMode(echoPin, INPUT);
+ pinMode(lm1, OUTPUT);
+ pinMode(lm2, OUTPUT);
+ pinMode(buz, OUTPUT);
+ WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+ client.setInsecure();
+ while (WiFi.status() != WL_CONNECTED) {
+ delay(500);
+ lcd.setCursor(0, 1);
+ lcd.print("Please Wait...");
+ }
+ lcd.clear();
+ lcd.print("WiFi Connected");
+ delay(1500);
+ bot.sendMessage(CHAT_ID, "System Started Successfully", "");
+ lcd.clear();
+ lcd.print("System Ready");
+}
+void loop() {
+ int distance = readUltrasonic();
+ lcd.clear();
+ lcd.print("distance:"+String(distance));
+
+RAILWAY TRACK CRACK AND AUTOMATIC GATE CONTROL SYSTEM
+ Page:70
+ if (distance < 20) {
+ lcd.clear();
+ lcd.print("Obstacle Alert!");
+ digitalWrite(lm1, LOW);
+ digitalWrite(lm2, LOW);
+ delay(2000);
+ }
+ if ((digitalRead(ls) == 0) && (digitalRead(Rs) == 0)) {
+ digitalWrite(lm1, HIGH);
+ digitalWrite(lm2, HIGH);
+ lcd.setCursor(0, 1);
+ lcd.print("Track Normal ");
+ }
+ if ((digitalRead(ls) == 1) || (digitalRead(Rs) == 1)) {
+ digitalWrite(lm1, LOW);
+ digitalWrite(lm2, LOW);
+ digitalWrite(buz, HIGH);
+ lcd.clear();
+ lcd.print("CRACK ALERT!");
+ read_gps();
+ String msg = " RAILWAY TRACK CRACK DETECTED\n";
+ msg += "Location:\nhttps://www.google.com/maps/search/?api=1&query=";
+ msg += String("16.5102");
+ msg += ",";
+
+RAILWAY TRACK CRACK AND AUTOMATIC GATE CONTROL SYSTEM
+ Page:71
+ msg += String("80.6626");
+ bot.sendMessage(CHAT_ID, msg, "");
+ delay(2000);
+ digitalWrite(buz, LOW);
+ }
+}
+long readUltrasonic() {
+ digitalWrite(trigPin, LOW);
+ delayMicroseconds(2);
+ digitalWrite(trigPin, HIGH);
+ delayMicroseconds(10);
+ digitalWrite(trigPin, LOW);
+ long duration = pulseIn(echoPin, HIGH);
+ long distance = duration * 0.034 / 2;
+ return distance;
+}
+APPENDEX 2 : Code used in Arduino UNO
+#include <Servo.h>
+Servo gateMotor;
+#define IR_ENTRY 2
+#define IR_EXIT 3
+void setup() {
+ pinMode(IR_ENTRY, INPUT);
+ pinMode(IR_EXIT, INPUT);
+
+RAILWAY TRACK CRACK AND AUTOMATIC GATE CONTROL SYSTEM
+ Page:72
+ gateMotor.attach(9); // Servo pin
+ gateMotor.write(0); // Gate open initially
+ Serial.begin(9600);
+}
+void loop() {
+ int entrySensor = digitalRead(IR_ENTRY);
+ int exitSensor = digitalRead(IR_EXIT);
+ if (entrySensor == LOW) {
+ Serial.println("Train Approaching - Closing Gate");
+ closeGate();
+ }
+ if (exitSensor == LOW) {
+ Serial.println("Train Passed - Opening Gate");
+ openGate();
+ }
+delay(500);
+}
+void closeGate() {
+ for (int pos = 0; pos <= 90; pos++) {
+ gateMotor.write(pos);
+ delay(20);
+ }
+}
+void openGate() {
+
+RAILWAY TRACK CRACK AND AUTOMATIC GATE CONTROL SYSTEM
+ Page:73
+ for (int pos = 90; pos >= 0; pos--) {
+ gateMotor.write(pos);
+ delay(20); 
